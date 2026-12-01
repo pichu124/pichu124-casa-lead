@@ -12,7 +12,13 @@ set -euo pipefail
 
 MA_NGUON="${MA_NGUON:-/opt/casa-lead}"
 DU_LIEU="${DU_LIEU:-/var/lib/casa-lead}"
-TEN_MIEN="${TEN_MIEN:-casa-lead.duckdns.org}"
+# --- tên miền: lấy từ CASA_LEAD_URL của tệp env (đổi tên miền chỉ cần sửa một chỗ); đặt TEN_MIEN thì dùng nó
+if [ -z "${TEN_MIEN:-}" ]; then
+  TEN_MIEN="$(sed -n 's#^CASA_LEAD_URL=https\{0,1\}:*/*\([^/[:space:]]*\).*#\1#p' "${ENV_TEP:-/etc/casa-lead.env}" 2>/dev/null \
+    | tr -d '\r' | head -1 || true)"
+  TEN_MIEN="${TEN_MIEN:-lead.casadeibambini.edu.vn}"
+fi
+# --- hết tên miền
 
 cd "$MA_NGUON"
 CU="$(git rev-parse HEAD)"
@@ -43,7 +49,7 @@ echo "▶ Khởi động lại"
 sudo systemctl restart casa-lead
 sleep 3
 systemctl is-active casa-lead
-curl -sI "https://${TEN_MIEN}/healthz" | head -1
+curl -sI "https://${TEN_MIEN}/healthz" | head -1 || echo "⚠ Không mở được https://${TEN_MIEN}/healthz (kiểm tra Caddy, tên miền)"
 if ! cmp -s scripts/cap-nhat-vps.sh "$0" 2>/dev/null; then
   echo "ℹ Lệnh tắt có bản mới: cp $MA_NGUON/scripts/cap-nhat-vps.sh ~/cap-nhat-lead.sh"
 fi

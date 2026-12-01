@@ -8,7 +8,7 @@ Máy: VPS InterData đặt tại Việt Nam, IP `103.195.238.114`, Ubuntu 24.04,
 | Dữ liệu | `/var/lib/casa-mamnon` | `/var/lib/casa-lead` |
 | Dịch vụ | `casa-mamnon` | `casa-lead` |
 | Cổng (chỉ trong máy) | 3000 | 8100 |
-| Tên miền | `casa-school.duckdns.org` | `casa-lead.duckdns.org` (tạm, miễn phí) |
+| Tên miền | `casa-school.duckdns.org` | `lead.casadeibambini.edu.vn` (từ 12/2026; tên cũ `lead.casadeibambini.edu.vn`, xem mục cuối) |
 
 Chỗ chung duy nhất là Caddy. Tệp `/etc/caddy/Caddyfile` có dòng `import /etc/caddy/sites/*.caddy`, nên app này có **tệp riêng** `/etc/caddy/sites/casa-lead.caddy`; không sửa tệp chính, không đụng `casa-website.caddy`.
 
@@ -17,7 +17,7 @@ Chỗ chung duy nhất là Caddy. Tệp `/etc/caddy/Caddyfile` có dòng `import
 ## 0. Chuẩn bị (làm trên điện thoại hoặc máy tính, không cần vào VPS)
 
 1. **Bot Telegram riêng cho app**: trong Telegram nhắn `@BotFather` → `/newbot` → đặt tên (vd `Casa nhắc lead`) và username (vd `casa_lead_bot`). Giữ lại **token** (dạng `123456:ABC…`). Token là bí mật: không gửi vào nhóm chat, không dán vào kho mã.
-2. **Tên miền tạm**: vào https://www.duckdns.org bằng tài khoản đã tạo `casa-school`, thêm tên `casa-lead`, ô "current ip" điền `103.195.238.114`, bấm **update ip**.
+2. **Tên miền**: đăng nhập ZoneDNS.vn, vào tên miền `casadeibambini.edu.vn`, thêm **một** bản ghi: Tên `lead`, Loại `A`, Giá trị `103.195.238.114`, TTL để mặc định.
 
 ## 1. Cài Python và lấy mã
 
@@ -66,7 +66,7 @@ Gõ vào (thay `<…>`), lưu bằng Ctrl+O, Enter, thoát Ctrl+X:
 ```
 CASA_LEAD_ENV=production
 CASA_LEAD_DATA=/var/lib/casa-lead
-CASA_LEAD_URL=https://casa-lead.duckdns.org
+CASA_LEAD_URL=https://lead.casadeibambini.edu.vn
 TELEGRAM_BOT_TOKEN=<token BotFather đưa>
 TELEGRAM_BOT_USERNAME=<username của bot, không có @>
 ```
@@ -118,16 +118,16 @@ Dòng cuối phải in `ok`. Không ra thì xem lỗi: `sudo journalctl -u casa-
 
 ## 4. HTTPS qua Caddy
 
-Kiểm tra tên miền đã trỏ đúng máy (phải in `103.195.238.114  casa-lead.duckdns.org`):
+Kiểm tra tên miền đã trỏ đúng máy (phải in `103.195.238.114  lead.casadeibambini.edu.vn`):
 
 ```bash
-getent hosts casa-lead.duckdns.org
+getent hosts lead.casadeibambini.edu.vn
 ```
 
 Tạo tệp riêng cho app, từng dòng một (dòng dài dán vào dễ bị ngắt):
 
 ```bash
-echo 'casa-lead.duckdns.org {' | sudo tee /etc/caddy/sites/casa-lead.caddy
+echo 'lead.casadeibambini.edu.vn {' | sudo tee /etc/caddy/sites/casa-lead.caddy
 echo '    encode zstd gzip' | sudo tee -a /etc/caddy/sites/casa-lead.caddy
 echo '    reverse_proxy 127.0.0.1:8100' | sudo tee -a /etc/caddy/sites/casa-lead.caddy
 echo '}' | sudo tee -a /etc/caddy/sites/casa-lead.caddy
@@ -138,7 +138,7 @@ Chỉ khi thấy `Valid configuration` mới nạp lại:
 
 ```bash
 sudo systemctl reload caddy
-curl -s https://casa-lead.duckdns.org/healthz; echo
+curl -s https://lead.casadeibambini.edu.vn/healthz; echo
 curl -sI https://casa-school.duckdns.org | head -1
 ```
 
@@ -287,7 +287,7 @@ Báo cáo tháng (Quản trị → Báo cáo tháng) tính các lead này vào �
 
 ## 6. Dùng thử
 
-Mở https://casa-lead.duckdns.org trên điện thoại, đăng nhập tài khoản chủ.
+Mở https://lead.casadeibambini.edu.vn trên điện thoại, đăng nhập tài khoản chủ.
 
 1. **Tài khoản → Nối Telegram**, làm theo 3 bước trên màn hình.
 2. **Quản trị**: tạo tài khoản cho từng sale (tên đăng nhập không dấu, mật khẩu ban đầu ít nhất 8 ký tự), gửi cho họ, dặn đổi lại ở mục Tài khoản và nối Telegram.
@@ -317,3 +317,68 @@ git pull
 sudo systemctl restart casa-lead
 curl -s http://127.0.0.1:8100/healthz
 ```
+
+## Đổi tên miền: `casa-lead.duckdns.org` → `lead.casadeibambini.edu.vn` (12/2026)
+
+Máy chủ có sẵn từ trước dùng tên DuckDNS. Đổi sang tên miền của trường theo thứ tự dưới đây. Trong lúc chuyển, **cả hai
+tên cùng chạy**; dữ liệu, tài khoản, nối Telegram giữ nguyên (nằm trong cơ sở dữ liệu, không theo tên miền).
+
+1. **DNS** (ZoneDNS.vn, tên miền `casadeibambini.edu.vn`): thêm **một** bản ghi Tên `lead`, Loại `A`, Giá trị
+   `103.195.238.114`. Không sửa bản ghi nào khác. Kiểm tra trên VPS (phải in `103.195.238.114 …`; chưa có thì chờ
+   5–30 phút):
+
+   ```bash
+   getent hosts lead.casadeibambini.edu.vn
+   ```
+
+2. **Caddy**: thêm tên mới vào dòng đầu tệp của app (chỉ sửa dòng đầu, các dòng khác giữ nguyên), kiểm, nạp lại:
+
+   ```bash
+   sudo cp /etc/caddy/sites/casa-lead.caddy ~/casa-lead.caddy.truoc-doi-ten
+   sudo sed -i '1s/^casa-lead\.duckdns\.org {/lead.casadeibambini.edu.vn, casa-lead.duckdns.org {/' /etc/caddy/sites/casa-lead.caddy
+   head -1 /etc/caddy/sites/casa-lead.caddy
+   sudo caddy validate --config /etc/caddy/Caddyfile
+   ```
+
+   Dòng `head` phải in `lead.casadeibambini.edu.vn, casa-lead.duckdns.org {`. Chỉ khi thấy `Valid configuration`:
+
+   ```bash
+   sudo systemctl reload caddy
+   curl -s https://lead.casadeibambini.edu.vn/healthz; echo
+   curl -s https://casa-lead.duckdns.org/healthz; echo
+   ```
+
+   Cả hai dòng phải in `ok` (lần đầu chờ khoảng 1 phút để Caddy xin chứng chỉ cho tên mới).
+
+3. **Địa chỉ trong tin Telegram** (cuối tin nhắc sáng, link báo cáo tháng) và lệnh tắt cập nhật:
+
+   ```bash
+   sudo sed -i 's#^CASA_LEAD_URL=.*#CASA_LEAD_URL=https://lead.casadeibambini.edu.vn#' /etc/casa-lead.env
+   sudo grep '^CASA_LEAD_URL' /etc/casa-lead.env
+   sudo systemctl restart casa-lead
+   ```
+
+   Lệnh tắt `~/cap-nhat-lead.sh` (bản từ 12/2026) tự lấy tên miền từ dòng này. Bản cũ thì chép lại:
+   `cp /opt/casa-lead/scripts/cap-nhat-vps.sh ~/cap-nhat-lead.sh`.
+
+4. **Báo sale và quản lý**: mở `https://lead.casadeibambini.edu.vn`, **đăng nhập lại** (mỗi tên miền giữ phiên
+   đăng nhập riêng), **Thêm vào màn hình chính** lại rồi xoá biểu tượng cũ. Không cần nối lại Telegram.
+
+5. **Chuyển hướng tên cũ** (khi mọi người đã dùng tên mới, hoặc làm luôn sau bước 4): ai mở tên cũ sẽ tự sang tên
+   mới. Xem tệp trước: `cat /etc/caddy/sites/casa-lead.caddy`. Nếu ngoài dòng tên miền, `encode`, `reverse_proxy`
+   và `}` còn dòng nào khác thì dừng, gửi người viết phần mềm. Không thì viết lại tệp thành hai khối:
+
+   ```bash
+   echo 'lead.casadeibambini.edu.vn {' | sudo tee /etc/caddy/sites/casa-lead.caddy
+   echo '    encode zstd gzip' | sudo tee -a /etc/caddy/sites/casa-lead.caddy
+   echo '    reverse_proxy 127.0.0.1:8100' | sudo tee -a /etc/caddy/sites/casa-lead.caddy
+   echo '}' | sudo tee -a /etc/caddy/sites/casa-lead.caddy
+   echo 'casa-lead.duckdns.org {' | sudo tee -a /etc/caddy/sites/casa-lead.caddy
+   echo '    redir https://lead.casadeibambini.edu.vn{uri} permanent' | sudo tee -a /etc/caddy/sites/casa-lead.caddy
+   echo '}' | sudo tee -a /etc/caddy/sites/casa-lead.caddy
+   sudo caddy validate --config /etc/caddy/Caddyfile
+   ```
+
+   Chỉ khi thấy `Valid configuration`: `sudo systemctl reload caddy`, rồi `curl -sI https://casa-lead.duckdns.org/hom-nay | head -3`
+   phải có `308` và `location: https://lead.casadeibambini.edu.vn/hom-nay`. Giữ tên DuckDNS (đừng xoá trên duckdns.org)
+   để đường chuyển hướng còn chạy với biểu tượng cũ trên điện thoại ai chưa đổi.
