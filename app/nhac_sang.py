@@ -50,7 +50,7 @@ def tin_cho_sale(conn: sqlite3.Connection, sale: sqlite3.Row, hom_nay: date) -> 
             f"Hôm nay bạn có {len(ds) - qua_han} phụ huynh cần liên hệ và {qua_han} phụ huynh đã quá hạn"
             + (f", cộng {len(gui)} việc gửi ưu đãi / thông tin." if gui else "."), ""]
     dong += [_dong(lt) for lt in ds] + [_dong_gui(v) for v in gui]
-    url = os.environ.get("CASA_LEAD_URL", "")
+    url = os.environ.get("CASA_LEAD_URL", "").strip().rstrip("/")
     dong += ["", "Gọi xong nhớ ghi nhận trong app" + (f": {url}" if url else ".")]
     return "\n".join(dong)
 
@@ -104,7 +104,7 @@ def tin_cho_nhom(conn: sqlite3.Connection, hom_nay: date) -> str:
             dong += [f"Messenger chưa giao: {messenger.so_chua_nhan(conn)}"]
         if website.da_cau_hinh():
             dong += [f"Website chưa giao: {website.so_chua_nhan(conn)}"]
-    url = os.environ.get("CASA_LEAD_URL", "")
+    url = os.environ.get("CASA_LEAD_URL", "").strip().rstrip("/")
     if url:
         dong += ["", url]
     return "\n".join(dong)

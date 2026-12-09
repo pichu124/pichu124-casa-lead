@@ -109,3 +109,10 @@ def test_tiep_chi_nhan_duong_dan_noi_bo(du_lieu, tiep):
     r = c.post("/dang-nhap", data={"csrf": csrf(c), "ten_dang_nhap": "chu", "mat_khau": MK, "tiep": tiep},
                follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/"
+
+
+def test_dia_chi_cuoi_tin_sang_bo_dau_cach_va_gach_cheo(ca, monkeypatch):
+    conn, _, _ = ca
+    monkeypatch.setenv("CASA_LEAD_URL", f" {URL}/ \r")
+    for _, tin in nhac_sang.chay(conn, date(2026, 11, 4), thu=True):
+        assert f"{URL}/ " not in tin and f"{URL}/\n" not in tin and not tin.endswith(f"{URL}/") and "\r" not in tin
