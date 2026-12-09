@@ -37,6 +37,19 @@ def da_cau_hinh() -> bool:
     return bool(_token())
 
 
+def link_lead(lead_id: int) -> str:
+    """Link mở hồ sơ lead trong app (CASA_LEAD_URL), rỗng khi chưa đặt địa chỉ."""
+    url = os.environ.get("CASA_LEAD_URL", "").strip().rstrip("/")
+    return f"{url}/lead/{lead_id}" if url else ""
+
+
+def lead_ma(lead_id: int, them: str = "") -> str:
+    """"Lead #12 · Kim Mã · https://…/lead/12": tin Telegram ghi mã lead thay cho tên phụ huynh, tên bé. Telegram có
+    máy chủ ở nước ngoài, Chính sách dữ liệu của website không cho gửi dữ liệu cá nhân qua đó; người nhận bấm link
+    mở hồ sơ trong app (phải đăng nhập, sale chỉ thấy lead của mình)."""
+    return " · ".join(x for x in (f"Lead #{lead_id}", them, link_lead(lead_id)) if x)
+
+
 def an_sdt(s: str) -> str:
     """Lớp chặn cuối: dù ai đó gõ SĐT vào tên hay ghi chú, tin Telegram cũng không mang SĐT đi."""
     return CUM_SO.sub(lambda m: "[SĐT]" if sum(ch.isdigit() for ch in m.group()) >= 9 else m.group(), s)

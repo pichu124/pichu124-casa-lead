@@ -8,6 +8,7 @@
   {% if loi %}<p class="loi">{{ loi }}</p>{% endif %}
   <form method="post" action="/dang-nhap">
     <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if tiep and tiep != '/' %}<input type="hidden" name="tiep" value="{{ tiep }}">{% endif %}
     <label>Tên đăng nhập <input name="ten_dang_nhap" autocomplete="username" autocapitalize="none" required></label>
     <label>Mật khẩu <input name="mat_khau" type="password" autocomplete="current-password" required></label>
     <button class="chinh">Đăng nhập</button>

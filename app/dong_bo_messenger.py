@@ -22,10 +22,9 @@ DA_BAO = "messenger_da_bao"
 
 def _tin(moi: list[dict]) -> str:
     dong = [f"📩 Messenger mới: {len(moi)} phụ huynh để SĐT cho bot, chờ giao sale."]
+    # Chỉ cơ sở và giờ, không tên phụ huynh / bé (xem telegram.lead_ma). Chủ xem đủ trong app.
     for h in moi:
-        be = f" (bé {h['kid_name']})" if h.get("kid_name") else ""
-        them = " · ".join(x for x in (h.get("campus"), h.get("cap_nhat_vn")) if x)
-        dong.append(f"- {h.get('fb_name') or 'Phụ huynh'}{be}" + (f" · {them}" if them else ""))
+        dong.append("- " + (" · ".join(x for x in (h.get("campus"), h.get("cap_nhat_vn")) if x) or "Phụ huynh Messenger"))
     dong.append("Mở app → Quản trị → Messenger chưa nhận để giao lead.")
     return "\n".join(dong)
 

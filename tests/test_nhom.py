@@ -3,7 +3,7 @@
 from datetime import date
 
 from app import db, nhac_sang, telegram
-from tests.conftest import csrf, dang_nhap
+from tests.conftest import csrf, dang_nhap, id_lead
 
 
 def _ht(khoa):
@@ -50,7 +50,7 @@ def test_nhac_sang_gui_mot_tin_vao_nhom_thay_tin_rieng(du_lieu):
     nhac_sang.chay(conn, date(2026, 11, 4), gui=lambda chat, tin: gui.append((chat, tin)) or True)
     assert [c for c, _ in gui] == ["-1001"]
     tin = gui[0][1]
-    assert "Sale 3" in tin and "Lan Thử" in tin and "Sale 1" in tin and "Bỏ quên" in tin
+    assert "Sale 3" in tin and f"Lead #{id_lead('Lan Thử')}" in tin and "Lan Thử" not in tin and "Sale 1" in tin and "Bỏ quên" in tin
     sdt = [r[0] for r in conn.execute("SELECT sdt FROM lead")]
     assert not any(s in tin for s in sdt)
 

@@ -62,8 +62,21 @@ class KhongThay(Exception):
     pass
 
 
+def _tiep_an_toan(s: str | None) -> str:
+    """Trang quay về sau khi đăng nhập (link lead trong tin Telegram). Chỉ đường dẫn trong app: "//…", "/\\…",
+    địa chỉ đầy đủ hay ký tự lạ thì về trang chủ, kẻo link độc đưa người dùng sang trang khác sau khi đăng nhập."""
+    s = s or ""
+    if (not s.startswith("/") or s.startswith("//") or "\\" in s or s.startswith("/dang-")
+            or any(ord(c) < 33 or ord(c) == 127 for c in s) or len(s) > 300):
+        return "/"
+    return s
+
+
 @app.exception_handler(CanDangNhap)
 def _can_dang_nhap(request: Request, exc: CanDangNhap):
+    tiep = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+    if request.method == "GET" and _tiep_an_toan(tiep) != "/":
+        return RedirectResponse("/dang-nhap?" + urlencode({"tiep": tiep}), status_code=303)
     return RedirectResponse("/dang-nhap", status_code=303)
 
 
@@ -153,17 +166,18 @@ def healthz():
 
 
 @app.get("/dang-nhap", response_class=HTMLResponse)
-def dang_nhap_trang(request: Request):
-    return _ve(request, "dang_nhap.html", loi="")
+def dang_nhap_trang(request: Request, tiep: str = ""):
+    return _ve(request, "dang_nhap.html", loi="", tiep=_tiep_an_toan(tiep))
 
 
 @app.post("/dang-nhap")
 async def dang_nhap(request: Request):
     form = await _bieu_mau(request)
     ten, mk = _chu_nhan(form, "ten_dang_nhap").lower(), form.get("mat_khau") or ""
+    tiep = _tiep_an_toan(form.get("tiep"))
     if auth.bi_khoa(ten):
         return _ve(request, "dang_nhap.html", loi="Sai quá nhiều lần. Chờ 15 phút rồi thử lại, hoặc nhờ chủ đặt lại mật khẩu.",
-                   status_code=429)
+                   tiep=tiep, status_code=429)
     conn = _conn()
     try:
         r = conn.execute("SELECT * FROM nguoi_dung WHERE ten_dang_nhap = ?", (ten,)).fetchone()
@@ -171,11 +185,11 @@ async def dang_nhap(request: Request):
         conn.close()
     if r is None or not r["dang_lam"] or not auth.dung_mat_khau(mk, r["mat_khau"]):
         auth.ghi_sai(ten)
-        return _ve(request, "dang_nhap.html", loi="Sai tên đăng nhập hoặc mật khẩu.", status_code=401)
+        return _ve(request, "dang_nhap.html", loi="Sai tên đăng nhập hoặc mật khẩu.", tiep=tiep, status_code=401)
     auth.xoa_sai(ten)
     request.session.clear()
     request.session.update(uid=r["id"], phien=r["phien"])
-    return _ve_lai("/")
+    return _ve_lai(tiep)
 
 
 @app.post("/dang-xuat")
@@ -469,7 +483,7 @@ async def lead_moi(request: Request):
                            [*v.values(), bay_gio, nguoi["id"], bay_gio])
         conn.commit()
         if trung:
-            await run_in_threadpool(_bao_trung, v, trung)
+            await run_in_threadpool(_bao_trung, cur.lastrowid, v, trung)
         if v.get("sale_id") and v["sale_id"] != nguoi["id"]:
             await run_in_threadpool(_bao_duoc_giao, cur.lastrowid, nguoi["ten"])
         return _ve_lai(f"/lead/{cur.lastrowid}")
@@ -486,7 +500,7 @@ def _trung_can_bao(conn: sqlite3.Connection, v: dict, tru_id: int | None = None)
     return trung
 
 
-def _bao_trung(v: dict, trung: list[sqlite3.Row]) -> None:
+def _bao_trung(lead_id: int, v: dict, trung: list[sqlite3.Row]) -> None:
     """Báo chủ qua Telegram. Chạy ngoài vòng sự kiện (gọi mạng có thể chậm tới 15 giây)."""
     conn = _conn()
     try:
@@ -495,9 +509,10 @@ def _bao_trung(v: dict, trung: list[sqlite3.Row]) -> None:
                conn.execute("SELECT telegram_chat_id FROM nguoi_dung WHERE vai_tro = 'chu' AND dang_lam = 1")]
     finally:
         conn.close()
-    tin = [f"Lead trùng SĐT: {v['ten_ph']} (sale {ten_sale.get(v['sale_id'], 'chưa giao')}) vừa được thêm, "
-           f"trùng số với:"]
-    tin += [f"- {r['ten_ph']} · sale {r['ten_sale'] or 'chưa giao'} · {r['co_so'] or 'chưa rõ cơ sở'}" for r in trung]
+    tin = [f"Lead trùng SĐT: {telegram.lead_ma(lead_id, 'sale ' + ten_sale.get(v['sale_id'], 'chưa giao'))} "
+           f"vừa được lưu, trùng số với:"]
+    tin += ["- " + telegram.lead_ma(r["id"], f"sale {r['ten_sale'] or 'chưa giao'} · {r['co_so'] or 'chưa rõ cơ sở'}")
+            for r in trung]
     tin.append("Mở app, mục Tất cả lead, để gộp hoặc giao lại.")
     for chat in chu:
         telegram.gui_tin(chat, "\n".join(tin))
@@ -514,8 +529,7 @@ def _bao_duoc_giao(lead_id: int, nguoi_giao: str) -> None:
         conn.close()
     if r is None:
         return
-    be = f" (bé {r['ten_be']})" if r["ten_be"] else ""
-    tin = [f"{nguoi_giao} vừa giao cho bạn lead {r['ten_ph']}{be}, {r['co_so'] or 'chưa rõ cơ sở'}."]
+    tin = [f"{nguoi_giao} vừa giao cho bạn {telegram.lead_ma(lead_id, r['co_so'] or 'chưa rõ cơ sở')}"]
     if r["nguon"]:
         tin.append(f"Nguồn: {r['nguon']}.")
     tin.append("Mở app, mục Hôm nay, để liên hệ.")
@@ -552,7 +566,7 @@ async def sua_lead(request: Request, lead_id: int):
         conn.execute(f"UPDATE lead SET {', '.join(k + ' = ?' for k in v)} WHERE id = ?", [*v.values(), lead_id])
         conn.commit()
         if trung:
-            await run_in_threadpool(_bao_trung, v, trung)
+            await run_in_threadpool(_bao_trung, lead_id, v, trung)
         if v.get("sale_id") and v["sale_id"] != cu["sale_id"] and v["sale_id"] != nguoi["id"]:
             await run_in_threadpool(_bao_duoc_giao, lead_id, nguoi["ten"])
         return _ve_lai(f"/lead/{lead_id}")

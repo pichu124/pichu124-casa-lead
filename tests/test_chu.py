@@ -74,7 +74,7 @@ def test_nhac_sale_gui_telegram_cho_dung_sale_khong_kem_sdt(du_lieu):
     assert r.status_code == 303 and r.headers["location"].startswith("/chu/bo-quen?")
     assert len(du_lieu) == 1 and du_lieu[0][0] == "111"
     tin = du_lieu[0][1]
-    assert "Đào Thử" in tin and "Quá hạn" in tin
+    assert f"Lead #{lead}" in tin and "Đào Thử" not in tin and "Quá hạn" in tin
     sdt = _sql("SELECT sdt FROM lead WHERE id = ?", (lead,))[0][0]
     assert sdt not in tin
     assert _sql("SELECT chu_nhac_luc FROM lead WHERE id = ?", (lead,))[0][0]
@@ -166,7 +166,7 @@ def test_chu_giao_lead_cho_sale_thi_sale_nhan_telegram(du_lieu):
             "ten_be": r["ten_be"], "co_so": r["co_so"], "nguon": r["nguon"], "sale_id": str(sale2)}
     c.post(f"/lead/{lead}/sua", data=data)
     assert [x[0] for x in du_lieu] == ["222"]
-    assert "Đào Thử" in du_lieu[0][1] and r["sdt"] not in du_lieu[0][1]
+    assert f"Lead #{lead}" in du_lieu[0][1] and "Đào Thử" not in du_lieu[0][1] and r["sdt"] not in du_lieu[0][1]
     du_lieu.clear()
     c.post(f"/lead/{lead}/sua", data=data)  # lưu lại mà không đổi sale: không báo nữa
     assert not du_lieu

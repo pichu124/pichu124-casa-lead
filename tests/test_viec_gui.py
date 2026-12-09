@@ -64,7 +64,7 @@ def test_tin_nhac_sang_co_viec_gui(du_lieu):
     conn = db.ket_noi()
     ds = nhac_sang.chay(conn, date(2026, 11, 4), thu=True)
     tin = "\n".join(t for _, t in ds)
-    assert "Hoa Thử" in tin and "Gửi ưu đãi học phí" in tin
+    assert f"Lead #{id_lead('Hoa Thử')}" in tin and "Hoa Thử" not in tin and "Gửi ưu đãi học phí" in tin
 
 
 def test_lead_thuong_dang_cham_soc_khong_bi_nhac_gui_uu_dai(du_lieu):

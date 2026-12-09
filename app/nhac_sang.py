@@ -22,16 +22,16 @@ from . import db, dongho, logic, messenger, quy_tac_nhac as q, telegram, website
 log = logging.getLogger("casa_lead.nhac_sang")
 
 
+# Mỗi dòng ghi mã lead + link, không tên phụ huynh / bé (xem telegram.lead_ma)
 def _dong(lt: logic.LeadTinh) -> str:
-    be = f" (bé {lt.row['ten_be']})" if lt.row["ten_be"] else ""
     khan = f"quá hạn {lt.so_ngay_qua_han} ngày" if lt.so_ngay_qua_han else lt.khan.lower()
-    return f"- {lt.row['ten_ph']}{be}, {khan}: {lt.viec or 'Liên hệ'}"
+    return "- " + telegram.lead_ma(lt.row["id"], f"{lt.row['co_so'] or 'chưa rõ cơ sở'}, {khan}: {lt.viec or 'Liên hệ'}")
 
 
 def _dong_gui(v: logic.ViecGui) -> str:
-    be = f" (bé {v.lt.row['ten_be']})" if v.lt.row["ten_be"] else ""
     khan = f"quá hạn {v.so_ngay_qua_han} ngày" if v.so_ngay_qua_han else "hôm nay"
-    return f"- {v.lt.row['ten_ph']}{be}, {khan}: {logic.TEN_VIEC_GUI[v.loai]}"
+    return "- " + telegram.lead_ma(v.lt.row["id"], f"{v.lt.row['co_so'] or 'chưa rõ cơ sở'}, {khan}: "
+                                                   f"{logic.TEN_VIEC_GUI[v.loai]}")
 
 
 def _viec_cua(conn: sqlite3.Connection, nguoi: sqlite3.Row, hom_nay: date) -> tuple[list, list]:
@@ -60,8 +60,8 @@ def tin_cho_chu(conn: sqlite3.Connection, chu: sqlite3.Row, hom_nay: date) -> st
     moi = [lt for lt in tat_ca if lt.lan_cuoi is None and not lt.row["tam_dung"] and lt.khan == "Quá hạn"]
     bo_quen = [lt for lt in tat_ca if q.bo_quen(lt.giai_doan, lt.khan)]
     dong = [f"Chào {chu['ten']},", "", f"Lead mới chưa ai liên hệ (đã quá hạn): {len(moi)}"]
-    dong += [f"- {lt.row['ten_ph']} · sale {lt.row['ten_sale'] or 'chưa giao'} · nhận {dongho.doc_gio(lt.row['ngay_nhan']):%d/%m}"
-             for lt in moi]
+    dong += ["- " + telegram.lead_ma(lt.row["id"], f"sale {lt.row['ten_sale'] or 'chưa giao'} · nhận "
+                                                   f"{dongho.doc_gio(lt.row['ngay_nhan']):%d/%m}") for lt in moi]
     dong += ["", f"Lead bỏ quên (đang chăm sóc mà quá hạn): {len(bo_quen)}"]
     if logic.so_chua_giao(conn):
         dong += [f"⚠ Lead chưa giao sale: {logic.so_chua_giao(conn)} (mở app → Tất cả lead)"]
@@ -95,8 +95,8 @@ def tin_cho_nhom(conn: sqlite3.Connection, hom_nay: date) -> str:
         moi = [lt for lt in tat_ca if lt.lan_cuoi is None and not lt.row["tam_dung"] and lt.khan == "Quá hạn"]
         bo_quen = [lt for lt in tat_ca if q.bo_quen(lt.giai_doan, lt.khan)]
         dong += ["", f"Lead mới chưa ai liên hệ (đã quá hạn): {len(moi)}"]
-        dong += [f"- {lt.row['ten_ph']} · sale {lt.row['ten_sale'] or 'chưa giao'} · nhận "
-                 f"{dongho.doc_gio(lt.row['ngay_nhan']):%d/%m}" for lt in moi]
+        dong += ["- " + telegram.lead_ma(lt.row["id"], f"sale {lt.row['ten_sale'] or 'chưa giao'} · nhận "
+                                                       f"{dongho.doc_gio(lt.row['ngay_nhan']):%d/%m}") for lt in moi]
         dong += [f"Bỏ quên (đang chăm sóc mà quá hạn): {len(bo_quen)}"]
         if logic.so_chua_giao(conn):
             dong += [f"⚠ Lead chưa giao sale: {logic.so_chua_giao(conn)} (mở app → Tất cả lead)"]

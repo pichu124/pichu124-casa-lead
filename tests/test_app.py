@@ -30,7 +30,7 @@ def _cham_soc_cuoi(lead_id):
 
 def test_chua_dang_nhap_thi_ve_trang_dang_nhap(du_lieu):
     r = TestClient(app).get("/hom-nay", follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == "/dang-nhap"
+    assert r.status_code == 303 and r.headers["location"] == "/dang-nhap?tiep=%2Fhom-nay"  # đăng nhập xong quay về
 
 
 def test_sai_mat_khau_va_khoa_sau_5_lan(du_lieu):
@@ -173,7 +173,7 @@ def test_lead_trung_bao_chu_khong_kem_sdt(du_lieu):
     c.post("/lead-moi", data={"csrf": csrf(c, "/lead-moi"), "ten_ph": "Hằng Trùng", "sdt": "0900 000 604"})
     assert len(du_lieu) == 1
     chat, tin = du_lieu[0]
-    assert chat == "111" and "Hằng Trùng" in tin and "Hằng Thử" in tin
+    assert chat == "111" and "Lead #" in tin and "Hằng Trùng" not in tin and "Hằng Thử" not in tin
     assert not re.search(r"\d{3}.?\d{3}.?\d{3}", tin)
 
 
@@ -202,9 +202,10 @@ def test_tin_sang_cua_sale_khong_co_sdt(du_lieu):
     conn = db.ket_noi()
     ds = dict(nhac_sang.chay(conn, date(2026, 11, 4), thu=True))
     tin = ds["sale3"]
-    assert "Lan Thử" in tin and "Quang Thử" in tin
-    assert re.search(r"Lan Thử \(bé [^)]+\), quá hạn \d+ ngày: Xác nhận lịch tham quan", tin)
-    assert "Hoa Thử" not in tin  # lead của sale khác
+    assert f"Lead #{id_lead('Lan Thử')}" in tin and f"Lead #{id_lead('Quang Thử')}" in tin
+    assert re.search(rf"Lead #{id_lead('Lan Thử')} · [^,]+, quá hạn \d+ ngày: Xác nhận lịch tham quan", tin)
+    assert "Lan Thử" not in tin and "(bé " not in tin  # không tên phụ huynh, bé (Telegram ở nước ngoài)
+    assert f"Lead #{id_lead('Hoa Thử')} " not in tin  # lead của sale khác
     for t in ds.values():
         assert "090000" not in t
     assert "Lead bỏ quên" in ds["chu"]
@@ -275,7 +276,7 @@ def test_nguon_em_nho_go_tay_van_bao_trung_khac_sale(du_lieu):
     c = dang_nhap("sale1")
     c.post("/lead-moi", data={"csrf": csrf(c, "/lead-moi"), "ten_ph": "Lan Giả", "sdt": "0900000601",
                               "nguon": "Em nhỏ trong gia đình"})
-    assert len(du_lieu) == 1 and "Lan Thử" in du_lieu[0][1]
+    assert len(du_lieu) == 1 and f"Lead #{id_lead('Lan Thử')}" in du_lieu[0][1] and "Lan Thử" not in du_lieu[0][1]
 
 
 def test_sua_sdt_thanh_so_trung_bao_chu(du_lieu):
@@ -287,7 +288,7 @@ def test_sua_sdt_thanh_so_trung_bao_chu(du_lieu):
     form = {k: v or "" for k, v in _lead("Hoa Thử").items() if k in ("ten_ph", "ten_be", "tuoi_be", "co_so", "nguon")}
     form.update(csrf=csrf(c, f"/lead/{lid}/sua"), sdt="0900000601")
     c.post(f"/lead/{lid}/sua", data=form)
-    assert len(du_lieu) == 1 and "Lan Thử" in du_lieu[0][1]
+    assert len(du_lieu) == 1 and f"Lead #{id_lead('Lan Thử')}" in du_lieu[0][1] and "Lan Thử" not in du_lieu[0][1]
     form.update(ghi_chu="sửa lần hai, SĐT không đổi")
     c.post(f"/lead/{lid}/sua", data=form)
     assert len(du_lieu) == 1  # không báo lại khi SĐT không đổi

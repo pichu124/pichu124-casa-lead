@@ -23,7 +23,7 @@ def test_lan_dau_chi_ghi_nho_khong_bao_ca_loat(sheet, nhom):  # noqa: F811
     da_gui = dbm.chay(nhom)
     assert len(da_gui) == 1
     chat, tin = da_gui[0]
-    assert chat == "-1001" and "Lan Thử" in tin and "Bé Na" in tin and "0911000099" not in tin
+    assert chat == "-1001" and "- Kim Mã · " in tin and "Lan Thử" not in tin and "Bé Na" not in tin and "0911000099" not in tin
     assert "Messenger chưa nhận" in tin
     assert dbm.chay(nhom) == []  # không báo lại
 
@@ -33,7 +33,7 @@ def test_nhieu_phu_huynh_moi_gop_mot_tin(sheet, nhom):  # noqa: F811
     dbm.chay(nhom)
     hang += [_hang("1010", ten="A Thử", sdt="0911000010"), _hang("1011", ten="B Thử", sdt="0911000011")]
     da_gui = dbm.chay(nhom)
-    assert len(da_gui) == 1 and "A Thử" in da_gui[0][1] and "B Thử" in da_gui[0][1] and "2 phụ huynh" in da_gui[0][1]
+    assert len(da_gui) == 1 and "2 phụ huynh" in da_gui[0][1] and "A Thử" not in da_gui[0][1] and "B Thử" not in da_gui[0][1]
 
 
 def test_chua_noi_nhom_thi_bao_cho_chu(sheet):  # noqa: F811

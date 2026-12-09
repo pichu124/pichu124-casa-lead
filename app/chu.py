@@ -187,13 +187,14 @@ async def nhac_sale(request: Request, lead_id: int):
         if sale is None or sale["dang_lam"]:
             conn.execute("UPDATE lead SET chu_nhac_luc = ? WHERE id = ?", (dongho.ghi_gio(dongho.bay_gio()), lead_id))
             conn.commit()
-        be = f" (bé {r['ten_be']})" if r["ten_be"] else ""
-        tin = [f"{nguoi['ten']} nhắc: liên hệ {r['ten_ph']}{be}, {r['co_so'] or 'chưa rõ cơ sở'}."]
+        tin = [f"{nguoi['ten']} nhắc: liên hệ {telegram.lead_ma(lead_id, r['co_so'] or 'chưa rõ cơ sở')}"]
         if lt.so_ngay_qua_han:
             tin.append(f"Quá hạn {lt.so_ngay_qua_han} ngày.")
         if lt.viec:
             tin.append(f"Việc cần làm: {lt.viec}.")
-        tin.append(f"Lần cuối: {lt.lan_cuoi_tom_tat}.")
+        # Chỉ ngày và tình trạng: ô Phản hồi là chữ tự do của sale, có thể có tên, địa chỉ, chuyện riêng của nhà bé
+        tin.append("Lần cuối: " + (f"{dongho.doc_gio(lt.lan_cuoi['thoi_gian']):%d/%m} · {lt.lan_cuoi['tinh_trang']}."
+                                   if lt.lan_cuoi else "chưa liên hệ lần nào."))
         if sale is not None and not sale["dang_lam"]:
             tb = f"{sale['ten']} đã nghỉ: không gửi nhắc. Hãy chuyển lead này cho sale khác (Sửa hồ sơ)."
         else:
