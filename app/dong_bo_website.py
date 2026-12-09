@@ -4,7 +4,8 @@ Chạy kèm cron 5 phút của Messenger (`python -m app.dong_bo_messenger` gọ
 cron. Chạy riêng được: `python -m app.dong_bo_website`.
 
 Báo vào nhóm Telegram đã nối; chưa nối nhóm thì báo riêng cho chủ. Mỗi đăng ký báo một lần (he_thong
-`website_da_bao`); lần chạy đầu chỉ ghi nhớ những đăng ký đang chờ, không báo dồn. Tin không chứa SĐT.
+`website_da_bao`); lần chạy đầu chỉ ghi nhớ những đăng ký đang chờ, không báo dồn. Tin chỉ có số lượng, cơ sở, giờ: không tên
+phụ huynh, thông tin của bé hay SĐT.
 """
 
 from __future__ import annotations
@@ -22,10 +23,10 @@ DA_BAO = "website_da_bao"
 
 def _tin(moi: list[dict]) -> str:
     dong = [f"🌐 Website mới: {len(moi)} phụ huynh đăng ký tham quan, chờ giao sale."]
+    # Chỉ cơ sở và giờ: Telegram có máy chủ ở nước ngoài, Chính sách dữ liệu của website không cho gửi dữ liệu cá nhân
+    # (tên phụ huynh, thông tin của bé, SĐT) qua đó. Chủ xem đủ trong app.
     for h in moi:
-        be = f" (bé sinh {h['sinh']})" if h.get("sinh") else ""
-        them = " · ".join(x for x in (h.get("ten_co_so"), h.get("gio_vn")) if x)
-        dong.append(f"- {h.get('ten') or 'Phụ huynh'}{be}" + (f" · {them}" if them else ""))
+        dong.append("- " + (" · ".join(x for x in (h.get("ten_co_so"), h.get("gio_vn")) if x) or "Đăng ký website"))
     dong.append("Mở app → Quản trị → Website chưa nhận để giao lead.")
     return "\n".join(dong)
 

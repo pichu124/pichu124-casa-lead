@@ -116,8 +116,10 @@ def test_cron_bao_mot_lan_khong_bao_don_lan_dau(tep, du_lieu):
     tep(_dong(), _dong("Minh Web Thử", "0912000002", "2026-11-03T05:00:00.000Z"),
         _dong("Hoa Web Thử", "0912000003", "2026-11-04T01:00:00.000Z", co_so="my-dinh"))
     gui = dong_bo_website.chay(conn)
-    assert len(gui) == 1 and "Hoa Web Thử" in gui[0][1] and "Mỹ Đình" in gui[0][1]
-    assert "0912000003" not in gui[0][1]  # tin không chứa SĐT
+    tin = gui[0][1]
+    assert len(gui) == 1 and "1 phụ huynh" in tin and "- Mỹ Đình · 04/11/2026 08:00" in tin
+    # Telegram có máy chủ ở nước ngoài: tin không chứa tên phụ huynh, thông tin của bé, SĐT (chính sách dữ liệu website)
+    assert "Hoa Web Thử" not in tin and "5/2023" not in tin and "bé" not in tin and "0912000003" not in tin
     assert dong_bo_website.chay(conn) == []  # đã báo thì thôi
 
 
@@ -170,4 +172,4 @@ def test_chua_co_tep_luc_trien_khai_thi_dang_ky_dau_tien_van_duoc_bao(du_lieu, t
     assert dong_bo_website.chay(conn) == []  # chưa có tệp
     p.write_text(json.dumps(_dong("Đầu Web Thử", "0912000077")) + "\n", encoding="utf-8")
     gui = dong_bo_website.chay(conn)
-    assert len(gui) == 1 and "Đầu Web Thử" in gui[0][1]
+    assert len(gui) == 1 and "- Chùa Láng · 03/11/2026 09:15" in gui[0][1] and "Đầu Web Thử" not in gui[0][1]
